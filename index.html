@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="canopy">
+  <title>Quiz interactif : La reproduction des plantes vertes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (earth strata) */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+
+      /* Ink */
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      /* Lines */
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      /* Accents */
+      --primary: #366948;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+      --error-container: #f9dedc;
+      --on-error-container: #7c1d1b;
+
+      /* Data series */
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-context: #b5b0a3;
+
+      /* Fonts */
+      --font-headline: 'Literata', serif;
+      --font-body: 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.09);
+      --border-soft: 1px solid rgb(203 197 184 / 0.65);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.18);
+
+      /* Semantic */
+      --positive: #366948;
+      --warning: #8f5822;
+      --focus: #366948;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .hero-header {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--border-soft);
+    }
+
+    .kicker {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0;
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+    }
+
+    /* Dashboard Top Strip */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .score-panel {
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+
+    .score-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-block {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-primary-container);
+      opacity: 0.85;
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.6rem, 1.3rem + 0.9vw, 2.25rem);
+      line-height: 1.05;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-primary-container);
+    }
+
+    .metric-caption {
+      font-size: 0.85rem;
+      color: var(--on-primary-container);
+      opacity: 0.9;
+    }
+
+    .score-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Mode & Controls Panel */
+    .controls-panel {
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+
+    /* Almanac Phenology / Cycle Strip */
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .season-strip-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .season-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      background: var(--surface-container-high);
+    }
+    .legend-dot.is-prep { background: var(--tertiary-container); }
+    .legend-dot.is-peak { background: var(--primary); }
+
+    .cycle-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .cycle-tab {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      text-align: left;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .cycle-tab:hover {
+      background: var(--surface-container);
+      transform: translateY(-1px);
+    }
+
+    .cycle-tab.is-active {
+      box-shadow: 0 0 0 2px var(--primary);
+      background: var(--background);
+    }
+
+    .cycle-tab-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .season-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-width: 28px;
+      height: 24px;
+      padding: 0 var(--space-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: var(--surface-container);
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+    .season-cell.is-prep {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 700;
+    }
+    .season-cell.is-peak {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      cursor: pointer;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: var(--shadow-soft-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-subtle {
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--border-soft);
+    }
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Quiz Stream */
+    .quiz-stream {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .question-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+      transition: box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .question-card.is-hidden {
+      display: none;
+    }
+
+    .question-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .question-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .badge.is-status-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .badge.is-status-partial {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .badge.is-status-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .question-points {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    .question-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .question-prompt {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+    }
+
+    /* Choices / Options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .option-btn {
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--background);
+      color: var(--on-surface);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      transform: translateY(-1px);
+    }
+
+    .option-btn.is-selected {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      box-shadow: 0 0 0 2px var(--tertiary);
+    }
+
+    .option-btn.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .option-btn.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      box-shadow: 0 0 0 2px var(--error);
+    }
+
+    .option-marker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-btn.is-selected .option-marker {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .option-btn.is-correct .option-marker {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .option-btn.is-wrong .option-marker {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    /* Flower Diagram Interactive Layout */
+    .diagram-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .flower-stage {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .flower-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 360px;
+    }
+
+    .pin-slots {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .pin-slot-row {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .pin-letter {
+      width: 36px;
+      height: 44px;
+      border-radius: var(--rounded);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-family: var(--font-label);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--secondary);
+    }
+
+    .botanic-select {
+      min-height: 44px;
+      width: 100%;
+      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .botanic-select.is-correct {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .botanic-select.is-wrong {
+      background-color: var(--error-container);
+      color: var(--on-error-container);
+      box-shadow: 0 0 0 2px var(--error);
+    }
+
+    /* Inline Story Blanks */
+    .story-box {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: var(--border-soft);
+      line-height: 1.95;
+      font-size: 1.02rem;
+    }
+
+    .inline-select {
+      min-height: 36px;
+      padding: 2px var(--space-md) 2px var(--space-sm);
+      margin: 0 var(--space-xs);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      font-weight: 700;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .inline-select.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .inline-select.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-color: var(--error);
+    }
+
+    /* Cycle Orderer */
+    .order-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .order-item {
+      background: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .order-item.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .order-item.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .order-num {
+      font-family: var(--font-label);
+      font-weight: 700;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .order-controls {
+      display: flex;
+      gap: var(--space-xs);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-container-low);
+      cursor: pointer;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Experiment Comparison */
+    .experiment-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .exp-card {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .exp-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+
+    .exp-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Plant Classification Buckets */
+    .species-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--background);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      min-height: 64px;
+      align-items: center;
+    }
+
+    .species-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: var(--border-soft);
+      background: var(--surface-container-low);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .species-chip.is-active {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      box-shadow: 0 0 0 2px var(--tertiary);
+    }
+
+    .species-chip.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .species-chip.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      box-shadow: 0 0 0 2px var(--error);
+    }
+
+    .buckets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .bucket-box {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      min-height: 150px;
+    }
+
+    .bucket-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      border-bottom: var(--border-soft);
+      padding-bottom: var(--space-xs);
+    }
+
+    .bucket-assign-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: var(--rounded);
+      border: 1px dashed var(--outline);
+      background: var(--surface-container-low);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      padding: var(--space-xs) var(--space-sm);
+    }
+    .bucket-assign-btn:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .bucket-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Question Footer & Feedback */
+    .question-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-xs);
+    }
+
+    .feedback-box {
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.95rem;
+    }
+
+    .feedback-box.is-hidden {
+      display: none;
+    }
+
+    .feedback-box.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .feedback-box.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .feedback-box.is-hint {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    /* Summary / Bilan Card */
+    .bilan-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .theme-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .theme-bar-item {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .theme-bar-head {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    .sources-footer {
+      border-top: var(--border-soft);
+      padding-top: var(--space-md);
+      color: var(--secondary);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Container & Media Queries */
+    @container (max-width: 620px) {
+      .diagram-layout {
+        grid-template-columns: 1fr;
+      }
+      .buckets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .score-metrics {
+        grid-template-columns: 1fr;
+      }
+      .diagram-layout {
+        grid-template-columns: 1fr;
+      }
+      .buckets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <header class="hero-header">
+      <p class="kicker">Sciences de la vie · Botanique &amp; Cycle végétal</p>
+      <h1>Quiz interactif : La reproduction des plantes vertes</h1>
+      <p class="lede">
+        Vérifie ta maîtrise des organes reproducteurs de la fleur, de la pollinisation, de la fécondation,
+        de la fructification, de la germination, de la dissémination et du cycle complet de vie.
+      </p>
+    </header>
+
+    <section class="overview-grid" aria-label="Tableau de bord du quiz">
+      <div class="card is-leaf-highlight score-panel">
+        <div class="score-metrics">
+          <div class="metric-block">
+            <span class="metric-label">Note actuelle</span>
+            <span class="metric-value" id="score-display">0 / 20</span>
+            <span class="metric-caption" id="score-caption">Commence un défi ci-dessous</span>
+          </div>
+          <div class="metric-block">
+            <span class="metric-label">Défis validés</span>
+            <span class="metric-value" id="completed-display">0 / 14</span>
+            <span class="metric-caption" id="mastery-pct">0 % du parcours</span>
+          </div>
+          <div class="metric-block">
+            <span class="metric-label">Série réussie</span>
+            <span class="metric-value" id="streak-display">0</span>
+            <span class="metric-caption">défis consécutifs</span>
+          </div>
+        </div>
+        <div class="score-actions">
+          <button type="button" class="btn btn-primary" id="btn-jump-next" onclick="jumpToNextUnanswered()">
+            Aller au prochain défi
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-show-bilan" onclick="scrollToBilan()">
+            Voir le bilan détaillé
+          </button>
+        </div>
+      </div>
+
+      <div class="card controls-panel">
+        <div>
+          <span class="mono-label">Mode d'évaluation et outils</span>
+          <p class="question-prompt" id="mode-description">
+            Mode révision guidée : tu peux demander un indice avant de valider et lire l'explication après chaque réponse.
+          </p>
+        </div>
+        <div class="control-row">
+          <button type="button" class="btn btn-subtle" id="btn-toggle-mode" onclick="toggleMode()">
+            Passer en mode Évaluation (sans indices)
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-reset-all" onclick="handleResetAll(this)">
+            Tout réinitialiser
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="season-strip" aria-label="Progression par thème du cycle végétal">
+      <div class="season-strip-top">
+        <span class="mono-label">Parcours du cycle de vie · Filtrer par thème</span>
+        <div class="season-legend">
+          <span class="legend-item"><span class="legend-dot"></span> À faire</span>
+          <span class="legend-item"><span class="legend-dot is-prep"></span> En cours / partiel</span>
+          <span class="legend-item"><span class="legend-dot is-peak"></span> Maîtrisé</span>
+        </div>
+      </div>
+      <div class="cycle-tabs" id="cycle-tabs"></div>
+    </nav>
+
+    <main class="quiz-stream" id="quiz-stream"></main>
+
+    <section class="bilan-card" id="bilan-section" aria-label="Bilan de maîtrise par thème">
+      <div class="question-header">
+        <div>
+          <span class="mono-label">Synthèse de tes résultats</span>
+          <h2 class="question-title">Bilan de maîtrise par thème</h2>
+        </div>
+        <div class="score-actions">
+          <button type="button" class="btn btn-secondary" onclick="filterOnlyWrong()">
+            Revoir mes erreurs
+          </button>
+          <button type="button" class="btn btn-primary" onclick="exportSummary()">
+            Exporter le bilan (.txt)
+          </button>
+        </div>
+      </div>
+      <div class="theme-bars" id="theme-bars"></div>
+      <div class="feedback-box is-hint" id="bilan-advice">
+        Valide les défis pour afficher ton diagnostic personnalisé et les notions clés à réviser.
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <span>Sources pédagogiques : cours, synthèses, exercices et évaluations sur la reproduction des plantes vertes (anatomie florale, pollinisation, fécondation, fructification, cycle du haricot et du cerisier).</span>
+      <span class="mono-label" id="save-status">Sauvegarde automatique active</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const THEMES = [
+      { id: `all`, short: `Tous`, title: `Tout le parcours`, maxPts: 20 },
+      { id: `fleur`, short: `1. Fleur`, title: `Organes de la fleur`, maxPts: 3 },
+      { id: `pollinisation`, short: `2. Pollin.`, title: `Pollinisation & acteurs`, maxPts: 3 },
+      { id: `fecondation`, short: `3. Fécond.`, title: `Fécondation`, maxPts: 3 },
+      { id: `fructification`, short: `4. Fruit`, title: `Fructification`, maxPts: 2 },
+      { id: `cycle`, short: `5. Cycle`, title: `Germination, dissémination & cycle`, maxPts: 5 },
+      { id: `experience`, short: `6. Expér.`, title: `Expérience & classification`, maxPts: 4 }
+    ];
+
+    const FLOWER_LABELS = [
+      { id: `etamines`, label: `Les étamines` },
+      { id: `pollen`, label: `Le pollen` },
+      { id: `pistil`, label: `Le pistil` },
+      { id: `ovaire`, label: `L'ovaire` },
+      { id: `ovules`, label: `Les ovules` }
+    ];
+
+    const FLOWER_PINS = [
+      { key: `pinA`, letter: `A`, hint: `Organe mâle portant les grains jaunes`, expected: `etamines` },
+      { key: `pinB`, letter: `B`, hint: `Fine poudre située au sommet de l'organe mâle`, expected: `pollen` },
+      { key: `pinC`, letter: `C`, hint: `Organe femelle central qui reçoit le pollen`, expected: `pistil` },
+      { key: `pinD`, letter: `D`, hint: `Base renflée du pistil qui deviendra le fruit`, expected: `ovaire` },
+      { key: `pinE`, letter: `E`, hint: `Petits éléments à l'intérieur de l'ovaire qui deviendront les graines`, expected: `ovules` }
+    ];
+
+    const CYCLE_STEPS_SOURCE = [
+      { id: `germination`, title: `1. Germination`, desc: `La graine se réveille grâce à l'eau et à la chaleur. Sa coque se fissure et une petite racine s'enfonce dans la terre.` },
+      { id: `plantule`, title: `2. Jeune plante`, desc: `Une petite tige verte sort du sol avec les premières feuilles pour commencer la photosynthèse, puis la plante grandit.` },
+      { id: `floraison`, title: `3. Floraison`, desc: `La plante adulte produit des fleurs contenant les étamines et le pistil : la reproduction devient possible.` },
+      { id: `pollinisation_fecond`, title: `4. Pollinisation & Fécondation`, desc: `Le pollen est transporté jusqu'au pistil, descend jusqu'à l'ovule et fusionne avec lui.` },
+      { id: `fructification`, title: `5. Fructification`, desc: `L'ovaire de la fleur grossit et devient un fruit, tandis que les ovules deviennent des graines à maturité.` },
+      { id: `dissemination`, title: `6. Dissémination`, desc: `Quand le fruit s'ouvre ou tombe au sol et se décompose, les graines se dispersent et peuvent germer.` }
+    ];
+
+    const SPECIES_LIST = [
+      { id: `pommier`, name: `Pommier`, cat: `arbres` },
+      { id: `tomate`, name: `Tomate`, cat: `plantes` },
+      { id: `fraisier`, name: `Fraisier`, cat: `plantes` },
+      { id: `noisetier`, name: `Noisetier`, cat: `arbustes` },
+      { id: `sureau`, name: `Sureau`, cat: `arbustes` },
+      { id: `aubepine`, name: `Aubépine`, cat: `arbustes` },
+      { id: `poirier`, name: `Poirier`, cat: `arbres` },
+      { id: `eglantier`, name: `Églantier`, cat: `arbustes` },
+      { id: `rhubarbe`, name: `Rhubarbe`, cat: `plantes` },
+      { id: `noyer`, name: `Noyer`, cat: `arbres` },
+      { id: `cerisier`, name: `Cerisier`, cat: `arbres` },
+      { id: `courgette`, name: `Courgette`, cat: `plantes` }
+    ];
+
+    const QUESTIONS = [
+      {
+        id: `q1`,
+        theme: `fleur`,
+        type: `flower_diagram`,
+        points: 2,
+        title: `Défi 1 · Annoter la coupe d'une fleur`,
+        prompt: `Observe les repères A à E sur le schéma de la coupe de fleur et associe chaque lettre au bon organe reproducteur.`
+      },
+      {
+        id: `q2`,
+        theme: `fleur`,
+        type: `blanks`,
+        points: 1,
+        title: `Défi 2 · Organe mâle et organe femelle`,
+        prompt: `Complète ces deux phrases issues du cours sur les organes reproducteurs.`,
+        segments: [
+          `Le pollen se situe sur l'organe mâle de la fleur qui s'appelle `,
+          { key: `male`, options: [`l'étamine`, `le pistil`, `l'ovaire`, `le sépale`], answer: `l'étamine` },
+          `. Les ovules se situent sur l'organe femelle de la fleur qui s'appelle `,
+          { key: `femelle`, options: [`le pistil`, `l'étamine`, `le grain de pollen`, `le pétale`], answer: `le pistil` },
+          `.`
+        ],
+        hint: `Le pollen est produit par l'organe mâle, tandis que l'organe femelle se trouve au centre de la fleur.`,
+        explanation: `L'étamine est l'organe mâle qui porte le pollen. Le pistil est l'organe femelle qui abrite l'ovaire et les ovules.`
+      },
+      {
+        id: `q3`,
+        theme: `pollinisation`,
+        type: `single`,
+        points: 1,
+        title: `Défi 3 · Définir la pollinisation`,
+        prompt: `Quelle définition correspond exactement à la pollinisation ?`,
+        options: [
+          { id: `a`, text: `Le transport du pollen depuis les étamines jusqu'au pistil d'une fleur de la même espèce.` },
+          { id: `b`, text: `La dispersion des graines loin de la plante qui les a produites.` },
+          { id: `c`, text: `Le réveil de la graine grâce à l'eau et à la chaleur du sol.` },
+          { id: `d`, text: `La transformation des pétales en racines souterraines.` }
+        ],
+        answer: `a`,
+        hint: `Ne confonds pas le transport du pollen (pollinisation) avec celui des graines (dissémination).`,
+        explanation: `La pollinisation est le transport du pollen (partie mâle) depuis les étamines jusqu'au pistil (partie femelle) d'une fleur de la même espèce.`
+      },
+      {
+        id: `q4`,
+        theme: `pollinisation`,
+        type: `multi`,
+        points: 1,
+        title: `Défi 4 · Les acteurs de la pollinisation`,
+        prompt: `Coche les 4 acteurs naturels capables de transporter le pollen d'une fleur à une autre (d'après la synthèse).`,
+        options: [
+          { id: `insectes`, text: `Les insectes (en butinant le nectar)` },
+          { id: `vent`, text: `Le vent` },
+          { id: `racines`, text: `Les racines souterraines` },
+          { id: `eau`, text: `L'eau (chez certaines plantes aquatiques)` },
+          { id: `animaux`, text: `Les oiseaux et chauves-souris (dans certaines régions)` },
+          { id: `cailloux`, text: `Les cailloux du sol` }
+        ],
+        answers: [`insectes`, `vent`, `eau`, `animaux`],
+        hint: `Pense aux éléments naturels mobiles : air, eau, insectes butineurs et certains vertébrés attirés par le nectar.`,
+        explanation: `Les 4 acteurs de la pollinisation étudiés sont : les insectes, le vent, l'eau (plantes aquatiques) et certains animaux (oiseaux, chauves-souris).`
+      },
+      {
+        id: `q5`,
+        theme: `pollinisation`,
+        type: `single`,
+        points: 1,
+        title: `Défi 5 · Action humaine nuisible aux fleurs`,
+        prompt: `D'après les exercices, quelle pratique humaine nuit gravement à la reproduction des fleurs ?`,
+        options: [
+          { id: `a`, text: `L'utilisation de pesticides et la destruction des habitats, qui tuent les insectes pollinisateurs.` },
+          { id: `b`, text: `L'installation de ruches près des vergers.` },
+          { id: `c`, text: `L'arrosage modéré des plantes pendant l'été.` },
+          { id: `d`, text: `L'observation des étamines à la loupe.` }
+        ],
+        answer: `a`,
+        hint: `Si les insectes pollinisateurs disparaissent, le pollen n'est plus transporté vers le pistil.`,
+        explanation: `Les pesticides, la pollution, la cueillette excessive et la destruction des milieux naturels menacent les fleurs et les insectes pollinisateurs.`
+      },
+      {
+        id: `q6`,
+        theme: `fecondation`,
+        type: `blanks`,
+        points: 2,
+        title: `Défi 6 · Le voyage du grain de pollen`,
+        prompt: `Complète ce récit issu de la fiche d'exercices pour retracer la fécondation.`,
+        segments: [
+          `« Soudain, l'`,
+          { key: `insecte`, options: [`abeille`, `racine`, `cerise`], answer: `abeille` },
+          ` s'est arrêtée sur une autre fleur, de la même `,
+          { key: `espece`, options: [`espèce`, `couleur`, `taille`], answer: `espèce` },
+          `. Je suis tombé directement sur le `,
+          { key: `pistil`, options: [`pistil`, `sépale`, `pétale`], answer: `pistil` },
+          `. J'ai déployé un tube descendant vers le cœur de la fleur : l'`,
+          { key: `ovule`, options: [`ovule`, `étamine`, `écorce`], answer: `ovule` },
+          `. Moi, le grain de pollen, j'ai fusionné avec lui : c'était la `,
+          { key: `fecondation`, options: [`fécondation`, `germination`, `dissémination`], answer: `fécondation` },
+          ` ! »`
+        ],
+        hint: `Suis le trajet réel : insecte -> fleur de même espèce -> pistil -> ovule -> fusion (fécondation).`,
+        explanation: `Lorsqu'un insecte dépose le pollen sur le pistil d'une fleur de la même espèce, le grain descend jusqu'à l'ovule et fusionne avec lui : c'est la fécondation.`
+      },
+      {
+        id: `q7`,
+        theme: `fecondation`,
+        type: `single`,
+        points: 1,
+        title: `Défi 7 · Vrai ou Faux : Où se produit la fécondation ?`,
+        prompt: `Évalue l'affirmation suivante : « La fécondation a lieu lorsque le pollen logé sur le pistil de la fleur fusionne avec l'ovule d'une étamine. »`,
+        options: [
+          { id: `a`, text: `VRAI — L'ovule est bien produit par une étamine.` },
+          { id: `b`, text: `FAUX — L'ovule se trouve dans le pistil (organe femelle) et non dans une étamine.` },
+          { id: `c`, text: `FAUX — Le pollen fusionne avec un pétale, pas avec un ovule.` }
+        ],
+        answer: `b`,
+        hint: `Relis attentivement la fin de l'affirmation : « l'ovule d'une étamine » !`,
+        explanation: `C'est FAUX : l'étamine est l'organe mâle (elle contient le pollen). L'ovule se trouve dans l'ovaire du pistil (organe femelle).`
+      },
+      {
+        id: `q8`,
+        theme: `fructification`,
+        type: `blanks`,
+        points: 1,
+        title: `Défi 8 · De la fleur au fruit`,
+        prompt: `Complète la transformation qui suit la fécondation.`,
+        segments: [
+          `Après la fécondation, la fleur perd ses pétales et sépales. L'ovaire de la fleur grossit et se transforme en `,
+          { key: `fruit`, options: [`fruit`, `graine`, `pollen`, `racine`], answer: `fruit` },
+          `, tandis que les ovules deviennent les `,
+          { key: `graines`, options: [`graines`, `étamines`, `fruits`, `feuilles`], answer: `graines` },
+          `.`
+        ],
+        hint: `Le fruit protège les futures graines qui se trouvent à l'intérieur, tout comme l'ovaire abritait les ovules.`,
+        explanation: `L'ovaire devient le fruit et les ovules fécondés deviennent les graines.`
+      },
+      {
+        id: `q9`,
+        theme: `fructification`,
+        type: `single`,
+        points: 1,
+        title: `Défi 9 · Vrai ou Faux (Évaluation) : La fructification`,
+        prompt: `Évalue cette affirmation d'évaluation : « La fructification est l'étape où l'ovule devient un fruit et l'ovaire une graine. »`,
+        options: [
+          { id: `a`, text: `VRAI — L'ovule gonfle pour former tout le fruit.` },
+          { id: `b`, text: `FAUX — C'est l'inverse : l'ovaire devient un fruit et l'ovule devient une graine.` },
+          { id: `c`, text: `FAUX — La fructification correspond au réveil de la graine dans la terre.` }
+        ],
+        answer: `b`,
+        hint: `Vérifie quel élément est à l'intérieur de l'autre dans le pistil.`,
+        explanation: `C'est FAUX ! C'est l'ovaire qui se transforme en fruit, et les ovules à l'intérieur qui deviennent les graines.`
+      },
+      {
+        id: `q10`,
+        theme: `cycle`,
+        type: `order`,
+        points: 2,
+        title: `Défi 10 · Reconstituer le cycle de vie complet`,
+        prompt: `Remets dans l'ordre chronologique les 6 étapes du cycle de vie d'une plante à fleurs (comme le haricot ou le cerisier) à l'aide des flèches.`,
+        hint: `Tout commence sous terre par le réveil de la graine, puis la jeune pousse grandit avant de fleurir, d'être pollinisée, de fructifier et de disperser ses graines.`,
+        explanation: `L'ordre exact du cycle est : 1. Germination -> 2. Jeune plante -> 3. Floraison -> 4. Pollinisation & Fécondation -> 5. Fructification -> 6. Dissémination.`
+      },
+      {
+        id: `q11`,
+        theme: `cycle`,
+        type: `single`,
+        points: 1,
+        title: `Défi 11 · Vrai ou Faux : Dissémination ou pollinisation ?`,
+        prompt: `Évalue cette proposition : « La dissémination est le transport et la dispersion des grains de pollen loin de la plante qui les a produits. »`,
+        options: [
+          { id: `a`, text: `VRAI — Dissémination et dispersion du pollen sont synonymes.` },
+          { id: `b`, text: `FAUX — La dissémination concerne la dispersion des graines, pas du pollen.` },
+          { id: `c`, text: `FAUX — La dissémination désigne uniquement la chute des pétales.` }
+        ],
+        answer: `b`,
+        hint: `Quel élément voyage quand la cerise tombe au sol et que son enveloppe se décompose ?`,
+        explanation: `C'est FAUX : la dissémination est le transport et la dispersion des GRAINES loin de la plante mère (le transport du pollen est la pollinisation).`
+      },
+      {
+        id: `q12`,
+        theme: `cycle`,
+        type: `multi_part_death`,
+        points: 2,
+        title: `Défi 12 · Vie, mort et recommencement du cycle`,
+        prompt: `Réponds à ces deux points tirés de la synthèse et de l'évaluation finale.`,
+        hint: `Une plante annuelle meurt en fin de vie, ou si elle manque d'eau, de lumière ou de nutriments, ou si elle tombe malade.`,
+        explanation: `Une plante finit par mourir (fin de vie, manque d'eau/lumière/nutriments, maladie ou attaque), mais si une graine trouve les éléments nécessaires, le cycle recommence.`
+      },
+      {
+        id: `q13`,
+        theme: `experience`,
+        type: `experiment`,
+        points: 2,
+        title: `Défi 13 · Analyser l'expérience scientifique (15 jours)`,
+        prompt: `Compare les résultats observés sur la Fleur A et la Fleur B au bout de 15 jours, puis réponds aux deux questions d'analyse.`,
+        hint: `Compare ce qui change entre Fleur A (isolée du pollen) et Fleur B (pollinisée au pinceau) : l'apparition du fruit.`,
+        explanation: `Cette expérience teste le rôle de la pollinisation : elle prouve qu'une fleur devient un fruit uniquement si elle a été pollinisée.`
+      },
+      {
+        id: `q14`,
+        theme: `experience`,
+        type: `classify`,
+        points: 2,
+        title: `Défi 14 · Classer les producteurs de fruits`,
+        prompt: `Classe les 12 espèces de la fiche d'exercices dans la bonne catégorie (arbres, arbustes ou plantes). Sélectionne une espèce puis clique sur sa catégorie.`,
+        hint: `Les grands fruitiers (pommier, poirier, noyer, cerisier) sont des arbres ; les espèces ligneuses moyennes (noisetier, sureau, aubépine, églantier) sont des arbustes ; les espèces basses/herbacées sont des plantes.`,
+        explanation: `Arbres : pommier, poirier, noyer, cerisier. Arbustes : noisetier, sureau, aubépine, églantier. Plantes : fraisier, tomate, courgette, rhubarbe.`
+      }
+    ];
+
+    const DEFAULT_ORDER = [
+      `floraison`,
+      `germination`,
+      `fructification`,
+      `plantule`,
+      `dissemination`,
+      `pollinisation_fecond`
+    ];
+
+    let appState = {
+      activeTheme: `all`,
+      examMode: false,
+      answers: {},
+      validated: {},
+      hintsOpen: {},
+      selectedSpeciesId: null
+    };
+
+    function createInitialAnswers() {
+      return {
+        q1: { pinA: ``, pinB: ``, pinC: ``, pinD: ``, pinE: `` },
+        q2: { male: ``, femelle: `` },
+        q3: ``,
+        q4: [],
+        q5: ``,
+        q6: { insecte: ``, espece: ``, pistil: ``, ovule: ``, fecondation: `` },
+        q7: ``,
+        q8: { fruit: ``, graines: `` },
+        q9: ``,
+        q10: DEFAULT_ORDER.slice(),
+        q11: ``,
+        q12: { neverDies: ``, restarts: ``, causes: [] },
+        q13: { process: ``, conclusion: `` },
+        q14: {}
+      };
+    }
+
+    function ensureStateIntegrity() {
+      const defaults = createInitialAnswers();
+      if (!appState.answers || typeof appState.answers !== `object`) {
+        appState.answers = defaults;
+      } else {
+        Object.keys(defaults).forEach((k) => {
+          if (appState.answers[k] === undefined || appState.answers[k] === null) {
+            appState.answers[k] = defaults[k];
+          }
+        });
+      }
+      if (!Array.isArray(appState.answers.q10) || appState.answers.q10.length !== 6) {
+        appState.answers.q10 = DEFAULT_ORDER.slice();
+      }
+      if (!appState.validated || typeof appState.validated !== `object`) appState.validated = {};
+      if (!appState.hintsOpen || typeof appState.hintsOpen !== `object`) appState.hintsOpen = {};
+    }
+
+    async function persistState() {
+      const statusEl = document.getElementById(`save-status`);
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            activeTheme: appState.activeTheme,
+            examMode: appState.examMode,
+            answers: appState.answers,
+            validated: appState.validated,
+            hintsOpen: appState.hintsOpen
+          });
+        }
+        if (statusEl) statusEl.textContent = `Progression enregistrée`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Mode local actif`;
+      }
+    }
+
+    function evaluateQuestion(q) {
+      const ans = appState.answers[q.id];
+      if (!appState.validated[q.id]) {
+        return { validated: false, earned: 0, max: q.points, status: `unanswered` };
+      }
+
+      if (q.type === `flower_diagram`) {
+        let ok = 0;
+        FLOWER_PINS.forEach((pin) => {
+          if (ans && ans[pin.key] === pin.expected) ok += 1;
+        });
+        const earned = ok === 5 ? 2 : (ok >= 3 ? 1 : 0);
+        const status = ok === 5 ? `correct` : (earned > 0 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status, detailCount: ok, detailTotal: 5 };
+      }
+
+      if (q.type === `blanks`) {
+        const blankSegs = q.segments.filter((s) => typeof s === `object`);
+        let ok = 0;
+        blankSegs.forEach((seg) => {
+          if (ans && ans[seg.key] === seg.answer) ok += 1;
+        });
+        const earned = ok === blankSegs.length ? q.points : (q.points === 2 && ok >= 3 ? 1 : 0);
+        const status = ok === blankSegs.length ? `correct` : (earned > 0 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status, detailCount: ok, detailTotal: blankSegs.length };
+      }
+
+      if (q.type === `single`) {
+        const isCorrect = ans === q.answer;
+        return { validated: true, earned: isCorrect ? q.points : 0, max: q.points, status: isCorrect ? `correct` : `wrong` };
+      }
+
+      if (q.type === `multi`) {
+        const selected = Array.isArray(ans) ? ans.slice().sort() : [];
+        const expected = q.answers.slice().sort();
+        const isCorrect = selected.length === expected.length && selected.every((v, i) => v === expected[i]);
+        return { validated: true, earned: isCorrect ? q.points : 0, max: q.points, status: isCorrect ? `correct` : `wrong` };
+      }
+
+      if (q.type === `order`) {
+        const targetOrder = CYCLE_STEPS_SOURCE.map((s) => s.id);
+        let ok = 0;
+        targetOrder.forEach((id, idx) => {
+          if (ans[idx] === id) ok += 1;
+        });
+        const earned = ok === 6 ? 2 : (ok >= 4 ? 1 : 0);
+        const status = ok === 6 ? `correct` : (earned > 0 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status, detailCount: ok, detailTotal: 6 };
+      }
+
+      if (q.type === `multi_part_death`) {
+        const ok1 = ans.neverDies === `faux`;
+        const ok2 = ans.restarts === `vrai`;
+        const expectedCauses = [`fin_vie`, `elements`, `maladie`];
+        const selCauses = Array.isArray(ans.causes) ? ans.causes.slice().sort() : [];
+        const ok3 = selCauses.length === 3 && expectedCauses.every((c, i) => selCauses[i] === c);
+        const scoreParts = (ok1 ? 0.5 : 0) + (ok2 ? 0.5 : 0) + (ok3 ? 1 : 0);
+        const earned = scoreParts === 2 ? 2 : (scoreParts >= 1 ? 1 : 0);
+        const status = scoreParts === 2 ? `correct` : (earned > 0 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status };
+      }
+
+      if (q.type === `experiment`) {
+        const ok1 = ans.process === `pollinisation`;
+        const ok2 = ans.conclusion === `condition`;
+        const earned = (ok1 ? 1 : 0) + (ok2 ? 1 : 0);
+        const status = earned === 2 ? `correct` : (earned === 1 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status };
+      }
+
+      if (q.type === `classify`) {
+        let ok = 0;
+        SPECIES_LIST.forEach((sp) => {
+          if (ans[sp.id] === sp.cat) ok += 1;
+        });
+        const earned = ok === 12 ? 2 : (ok >= 8 ? 1 : 0);
+        const status = ok === 12 ? `correct` : (earned > 0 ? `partial` : `wrong`);
+        return { validated: true, earned, max: q.points, status, detailCount: ok, detailTotal: 12 };
+      }
+
+      return { validated: false, earned: 0, max: q.points, status: `unanswered` };
+    }
+
+    function computeStats() {
+      let totalEarned = 0;
+      let totalMax = 20;
+      let validatedCount = 0;
+      let streak = 0;
+      let currentStreak = 0;
+      const byTheme = {};
+      THEMES.forEach((t) => {
+        if (t.id !== `all`) {
+          byTheme[t.id] = { earned: 0, max: 0, done: 0, count: 0, mastered: 0 };
+        }
+      });
+
+      QUESTIONS.forEach((q) => {
+        const res = evaluateQuestion(q);
+        const th = byTheme[q.theme];
+        th.max += res.max;
+        th.count += 1;
+        if (res.validated) {
+          validatedCount += 1;
+          totalEarned += res.earned;
+          th.done += 1;
+          th.earned += res.earned;
+          if (res.status === `correct`) {
+            th.mastered += 1;
+            currentStreak += 1;
+            if (currentStreak > streak) streak = currentStreak;
+          } else {
+            currentStreak = 0;
+          }
+        } else {
+          currentStreak = 0;
+        }
+      });
+
+      return { totalEarned, totalMax, validatedCount, streak, byTheme };
+    }
+
+    function renderOverviewAndTabs() {
+      const stats = computeStats();
+      const scoreEl = document.getElementById(`score-display`);
+      const captionEl = document.getElementById(`score-caption`);
+      const compEl = document.getElementById(`completed-display`);
+      const pctEl = document.getElementById(`mastery-pct`);
+      const streakEl = document.getElementById(`streak-display`);
+      const modeBtn = document.getElementById(`btn-toggle-mode`);
+      const modeDesc = document.getElementById(`mode-description`);
+
+      if (scoreEl) scoreEl.textContent = `${stats.totalEarned} / ${stats.totalMax}`;
+      if (compEl) compEl.textContent = `${stats.validatedCount} / ${QUESTIONS.length}`;
+      const pct = Math.round((stats.validatedCount / QUESTIONS.length) * 100);
+      if (pctEl) pctEl.textContent = `${pct} % du parcours`;
+      if (streakEl) streakEl.textContent = `${stats.streak}`;
+
+      if (captionEl) {
+        if (stats.validatedCount === 0) {
+          captionEl.textContent = `Commence un défi ci-dessous`;
+        } else if (stats.totalEarned >= 16) {
+          captionEl.textContent = `Excellente maîtrise botanique !`;
+        } else if (stats.totalEarned >= 11) {
+          captionEl.textContent = `Bon niveau, consolide quelques notions`;
+        } else {
+          captionEl.textContent = `Continue, chaque explication t'aide à progresser`;
+        }
+      }
+
+      if (modeBtn && modeDesc) {
+        if (appState.examMode) {
+          modeBtn.textContent = `Revenir en mode Révision guidée`;
+          modeDesc.textContent = `Mode Évaluation : les indices sont masqués. Valide chaque défi pour obtenir ta note sur 20.`;
+        } else {
+          modeBtn.textContent = `Passer en mode Évaluation (sans indices)`;
+          modeDesc.textContent = `Mode révision guidée : tu peux demander un indice avant de valider et lire l'explication après chaque réponse.`;
+        }
+      }
+
+      const tabsContainer = document.getElementById(`cycle-tabs`);
+      if (tabsContainer) {
+        tabsContainer.innerHTML = THEMES.map((t) => {
+          const isActive = appState.activeTheme === t.id ? `is-active` : ``;
+          let cellClass = `season-cell`;
+          let cellText = `${t.maxPts}p`;
+          if (t.id === `all`) {
+            cellText = `${stats.validatedCount}/${QUESTIONS.length}`;
+            if (stats.validatedCount === QUESTIONS.length && stats.totalEarned >= 16) cellClass += ` is-peak`;
+            else if (stats.validatedCount > 0) cellClass += ` is-prep`;
+          } else {
+            const st = stats.byTheme[t.id];
+            cellText = `${st.earned}/${st.max}`;
+            if (st.done === st.count && st.earned === st.max) cellClass += ` is-peak`;
+            else if (st.done > 0) cellClass += ` is-prep`;
+          }
+          return `
+            <button type="button" class="cycle-tab ${isActive}" onclick="setThemeFilter('${t.id}')">
+              <span class="cycle-tab-title">${t.short}</span>
+              <span class="${cellClass}">${cellText}</span>
+            </button>
+          `;
+        }).join(``);
+      }
+
+      renderBilan(stats);
+    }
+
+    function renderBilan(stats) {
+      const barsEl = document.getElementById(`theme-bars`);
+      const adviceEl = document.getElementById(`bilan-advice`);
+      if (!barsEl || !adviceEl) return;
+
+      const themeEntries = THEMES.filter((t) => t.id !== `all`);
+      barsEl.innerHTML = themeEntries.map((t) => {
+        const st = stats.byTheme[t.id];
+        const ratio = st.max > 0 ? Math.round((st.earned / st.max) * 100) : 0;
+        return `
+          <div class="theme-bar-item">
+            <div class="theme-bar-head">
+              <span>${t.title}</span>
+              <span class="mono-label">${st.earned} / ${st.max} pts (${st.done}/${st.count})</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuenow="${ratio}" aria-valuemin="0" aria-valuemax="100" aria-label="${t.title}">
+              <div class="progress-fill" style="width: ${ratio}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join(``);
+
+      if (stats.validatedCount === 0) {
+        adviceEl.className = `feedback-box is-hint`;
+        adviceEl.textContent = `Valide les défis pour afficher ton diagnostic personnalisé et les notions clés à réviser.`;
+        return;
+      }
+
+      const weakThemes = themeEntries.filter((t) => {
+        const st = stats.byTheme[t.id];
+        return st.done > 0 && st.earned < st.max;
+      });
+
+      if (weakThemes.length === 0 && stats.validatedCount === QUESTIONS.length) {
+        adviceEl.className = `feedback-box is-correct`;
+        adviceEl.innerHTML = `<strong>Félicitations !</strong> Tu maîtrises les 6 étapes du cycle de vie des plantes vertes avec ${stats.totalEarned} / 20.`;
+      } else if (weakThemes.length > 0) {
+        const names = weakThemes.map((w) => w.title).join(`, `);
+        adviceEl.className = `feedback-box is-hint`;
+        adviceEl.innerHTML = `<strong>À consolider :</strong> revois en priorité <em>${names}</em>. Clique sur « Revoir mes erreurs » pour reprendre uniquement les défis perfectibles.`;
+      } else {
+        adviceEl.className = `feedback-box is-correct`;
+        adviceEl.innerHTML = `<strong>Très bon départ !</strong> Aucune erreur sur les ${stats.validatedCount} défis déjà validés. Continue les thèmes suivants.`;
+      }
+    }
+
+    function renderFlowerSvg() {
+      return `
+        <svg class="flower-svg" viewBox="0 0 420 340" role="img" aria-label="Schéma annoté de la coupe d'une fleur avec repères A à E">
+          <!-- Tige -->
+          <rect x="200" y="255" width="20" height="75" rx="6" fill="var(--primary)" />
+          <!-- Sépales -->
+          <path d="M200 262 C160 268, 130 250, 122 232 C152 235, 178 242, 200 248 Z" fill="var(--on-primary-container)" />
+          <path d="M220 262 C260 268, 290 250, 298 232 C268 235, 242 242, 220 248 Z" fill="var(--on-primary-container)" />
+
+          <!-- Pétales -->
+          <path d="M192 235 C115 232, 74 162, 108 92 C142 98, 166 150, 192 218 Z" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <path d="M228 235 C305 232, 346 162, 312 92 C278 98, 254 150, 228 218 Z" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <path d="M198 218 C148 160, 140 70, 178 42 C202 58, 206 132, 204 205 Z" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+          <path d="M222 218 C272 160, 280 70, 242 42 C218 58, 214 132, 216 205 Z" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+
+          <!-- Étamines (gauche et droite) -->
+          <path d="M188 232 Q152 170 144 122" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="143" cy="116" rx="11" ry="6" transform="rotate(-22 143 116)" fill="var(--tertiary)" />
+          <path d="M192 225 Q172 155 168 102" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="168" cy="96" rx="11" ry="6" transform="rotate(-10 168 96)" fill="var(--tertiary)" />
+
+          <path d="M232 232 Q268 170 276 122" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="277" cy="116" rx="11" ry="6" transform="rotate(22 277 116)" fill="var(--tertiary)" />
+          <path d="M228 225 Q248 155 252 102" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="252" cy="96" rx="11" ry="6" transform="rotate(10 252 96)" fill="var(--tertiary)" />
+
+          <!-- Grains de pollen -->
+          <circle cx="139" cy="112" r="2.6" fill="var(--background)" />
+          <circle cx="146" cy="117" r="2.6" fill="var(--background)" />
+          <circle cx="142" cy="120" r="2.4" fill="var(--background)" />
+          <circle cx="275" cy="112" r="2.6" fill="var(--background)" />
+          <circle cx="282" cy="116" r="2.6" fill="var(--background)" />
+
+          <!-- Pistil central + Ovaire -->
+          <path d="M196 90 C196 80, 224 80, 224 90 C224 98, 217 104, 217 112 L218 182 C236 190, 240 218, 232 236 C225 250, 195 250, 188 236 C180 218, 184 190, 202 182 L203 112 C203 104, 196 98, 196 90 Z" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2.5" />
+
+          <!-- Ovules à l'intérieur de l'ovaire -->
+          <ellipse cx="210" cy="204" rx="6" ry="5" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8" />
+          <ellipse cx="201" cy="220" rx="6" ry="5" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8" />
+          <ellipse cx="219" cy="220" rx="6" ry="5" fill="var(--background)" stroke="var(--primary)" stroke-width="1.8" />
+
+          <!-- Lignes et pastilles repères A-E -->
+          <!-- A: Etamines -->
+          <line x1="150" y1="152" x2="62" y2="152" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="46" cy="152" r="15" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <text x="46" y="157" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="700" font-size="14" fill="var(--on-tertiary-container)">A</text>
+
+          <!-- B: Pollen -->
+          <line x1="143" y1="108" x2="62" y2="72" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="46" cy="72" r="15" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <text x="46" y="77" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="700" font-size="14" fill="var(--on-tertiary-container)">B</text>
+
+          <!-- C: Pistil -->
+          <line x1="218" y1="90" x2="358" y2="66" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="374" cy="66" r="15" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <text x="374" y="71" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="700" font-size="14" fill="var(--on-tertiary-container)">C</text>
+
+          <!-- D: Ovaire -->
+          <line x1="234" y1="204" x2="358" y2="188" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="374" cy="188" r="15" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <text x="374" y="193" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="700" font-size="14" fill="var(--on-tertiary-container)">D</text>
+
+          <!-- E: Ovules -->
+          <line x1="222" y1="222" x2="358" y2="256" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="374" cy="256" r="15" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="2" />
+          <text x="374" y="261" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="700" font-size="14" fill="var(--on-tertiary-container)">E</text>
+        </svg>
+      `;
+    }
+
+    function renderQuestionBody(q, res) {
+      const ans = appState.answers[q.id];
+      const locked = res.validated;
+
+      if (q.type === `flower_diagram`) {
+        const pinRows = FLOWER_PINS.map((pin) => {
+          const val = ans[pin.key] || ``;
+          let selCls = `botanic-select`;
+          if (locked) {
+            selCls += val === pin.expected ? ` is-correct` : ` is-wrong`;
+          }
+          const opts = FLOWER_LABELS.map((l) => {
+            const selected = val === l.id ? `selected` : ``;
+            return `<option value="${l.id}" ${selected}>${l.label}</option>`;
+          }).join(``);
+          return `
+            <div class="pin-slot-row">
+              <span class="pin-letter" aria-hidden="true">${pin.letter}</span>
+              <div class="field-group">
+                <label class="field-label" for="flower-${pin.key}">Repère ${pin.letter} — ${pin.hint}</label>
+                <select id="flower-${pin.key}" class="${selCls}" ${locked ? `disabled` : ``} onchange="setFlowerPin('${pin.key}', this.value)">
+                  <option value="">Choisir un organe…</option>
+                  ${opts}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join(``);
+
+        return `
+          <div class="diagram-layout">
+            <div class="flower-stage">
+              ${renderFlowerSvg()}
+            </div>
+            <div class="pin-slots">${pinRows}</div>
+          </div>
+        `;
+      }
+
+      if (q.type === `blanks`) {
+        const htmlParts = q.segments.map((seg) => {
+          if (typeof seg === `string`) return seg;
+          const val = ans[seg.key] || ``;
+          let cls = `inline-select`;
+          if (locked) {
+            cls += val === seg.answer ? ` is-correct` : ` is-wrong`;
+          }
+          const opts = seg.options.map((o) => {
+            const sel = val === o ? `selected` : ``;
+            return `<option value="${o}" ${sel}>${o}</option>`;
+          }).join(``);
+          return `
+            <select aria-label="Compléter : ${seg.key}" class="${cls}" ${locked ? `disabled` : ``} onchange="setBlankValue('${q.id}', '${seg.key}', this.value)">
+              <option value="">………</option>
+              ${opts}
+            </select>
+          `;
+        }).join(``);
+        return `<div class="story-box">${htmlParts}</div>`;
+      }
+
+      if (q.type === `single`) {
+        const letters = [`A`, `B`, `C`, `D`];
+        return `
+          <div class="options-grid">
+            ${q.options.map((opt, idx) => {
+              let cls = `option-btn`;
+              if (locked) {
+                if (opt.id === q.answer) cls += ` is-correct`;
+                else if (ans === opt.id) cls += ` is-wrong`;
+              } else if (ans === opt.id) {
+                cls += ` is-selected`;
+              }
+              return `
+                <button type="button" class="${cls}" ${locked ? `disabled` : ``} onclick="setSingleAnswer('${q.id}', '${opt.id}')">
+                  <span class="option-marker">${letters[idx]}</span>
+                  <span>${opt.text}</span>
+                </button>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      }
+
+      if (q.type === `multi`) {
+        const selected = Array.isArray(ans) ? ans : [];
+        return `
+          <div class="options-grid">
+            ${q.options.map((opt) => {
+              const isSel = selected.includes(opt.id);
+              const isExpected = q.answers.includes(opt.id);
+              let cls = `option-btn`;
+              if (locked) {
+                if (isExpected && isSel) cls += ` is-correct`;
+                else if (isSel && !isExpected) cls += ` is-wrong`;
+                else if (!isSel && isExpected) cls += ` is-selected`;
+              } else if (isSel) {
+                cls += ` is-selected`;
+              }
+              return `
+                <button type="button" class="${cls}" ${locked ? `disabled` : ``} onclick="toggleMultiAnswer('${q.id}', '${opt.id}')">
+                  <span class="option-marker">${isSel ? `✓` : `+`}</span>
+                  <span>${opt.text}</span>
+                </button>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      }
+
+      if (q.type === `order`) {
+        const targetIds = CYCLE_STEPS_SOURCE.map((s) => s.id);
+        return `
+          <div class="order-list">
+            ${ans.map((stepId, idx) => {
+              const stepObj = CYCLE_STEPS_SOURCE.find((s) => s.id === stepId);
+              let cls = `order-item`;
+              if (locked) {
+                cls += stepId === targetIds[idx] ? ` is-correct` : ` is-wrong`;
+              }
+              return `
+                <div class="${cls}">
+                  <span class="order-num">${idx + 1}</span>
+                  <div>
+                    <strong>${stepObj.title.replace(/^\d+\.\s*/, ``)}</strong>
+                    <div class="question-prompt">${stepObj.desc}</div>
+                  </div>
+                  <div class="order-controls">
+                    <button type="button" class="icon-btn" aria-label="Monter l'étape" ${locked || idx === 0 ? `disabled` : ``} onclick="moveCycleStep(${idx}, -1)">↑</button>
+                    <button type="button" class="icon-btn" aria-label="Descendre l'étape" ${locked || idx === ans.length - 1 ? `disabled` : ``} onclick="moveCycleStep(${idx}, 1)">↓</button>
+                  </div>
+                </div>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      }
+
+      if (q.type === `multi_part_death`) {
+        const causesOpts = [
+          { id: `fin_vie`, text: `Elle est arrivée au bout de sa vie (ex. fleurs annuelles)` },
+          { id: `elements`, text: `Elle n'a plus les éléments nécessaires (eau, lumière, nutriments)` },
+          { id: `maladie`, text: `Elle est malade ou attaquée par des ravageurs` },
+          { id: `abeilles`, text: `Un insecte a transporté son pollen` }
+        ];
+        const selCauses = Array.isArray(ans.causes) ? ans.causes : [];
+        return `
+          <div class="experiment-grid">
+            <div class="exp-card">
+              <div class="field-group">
+                <label class="field-label" for="q12-never">1. « Une plante ne meurt jamais. »</label>
+                <select id="q12-never" class="botanic-select ${locked ? (ans.neverDies === `faux` ? `is-correct` : `is-wrong`) : ``}" ${locked ? `disabled` : ``} onchange="setDeathField('neverDies', this.value)">
+                  <option value="">Choisir Vrai ou Faux…</option>
+                  <option value="vrai" ${ans.neverDies === `vrai` ? `selected` : ``}>Vrai</option>
+                  <option value="faux" ${ans.neverDies === `faux` ? `selected` : ``}>Faux</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="q12-restart">2. « Si une plante/graine a les éléments nécessaires à son développement, le cycle recommence. »</label>
+                <select id="q12-restart" class="botanic-select ${locked ? (ans.restarts === `vrai` ? `is-correct` : `is-wrong`) : ``}" ${locked ? `disabled` : ``} onchange="setDeathField('restarts', this.value)">
+                  <option value="">Choisir Vrai ou Faux…</option>
+                  <option value="vrai" ${ans.restarts === `vrai` ? `selected` : ``}>Vrai</option>
+                  <option value="faux" ${ans.restarts === `faux` ? `selected` : ``}>Faux</option>
+                </select>
+              </div>
+            </div>
+            <div class="exp-card">
+              <span class="field-label">3. Coche les 3 causes possibles de la mort d'une plante :</span>
+              <div class="pin-slots">
+                ${causesOpts.map((c) => {
+                  const isSel = selCauses.includes(c.id);
+                  const isExp = c.id !== `abeilles`;
+                  let cls = `option-btn`;
+                  if (locked) {
+                    if (isExp && isSel) cls += ` is-correct`;
+                    else if (isSel && !isExp) cls += ` is-wrong`;
+                    else if (!isSel && isExp) cls += ` is-selected`;
+                  } else if (isSel) {
+                    cls += ` is-selected`;
+                  }
+                  return `
+                    <button type="button" class="${cls}" ${locked ? `disabled` : ``} onclick="toggleDeathCause('${c.id}')">
+                      <span class="option-marker">${isSel ? `✓` : `+`}</span>
+                      <span>${c.text}</span>
+                    </button>
+                  `;
+                }).join(``)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.type === `experiment`) {
+        return `
+          <div class="experiment-grid">
+            <div class="exp-card">
+              <h3 class="exp-title">Fleur A · Témoin (sachet transparent)</h3>
+              <ul class="exp-list">
+                <li>Protégée dès le départ : non pollinisée.</li>
+                <li>Les pétales tombent.</li>
+                <li>L'ovaire ne grossit pas.</li>
+                <li>La fleur finit par sécher, sans fruit.</li>
+              </ul>
+            </div>
+            <div class="exp-card">
+              <h3 class="exp-title">Fleur B · Pollinisée au pinceau</h3>
+              <ul class="exp-list">
+                <li>Pinceau passé sur les étamines puis sur le pistil.</li>
+                <li>Les pétales tombent.</li>
+                <li>L'ovaire commence à gonfler.</li>
+                <li>Un petit fruit (tomate/haricot/baie) apparaît et grossit.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="experiment-grid">
+            <div class="field-group">
+              <label class="field-label" for="exp-process">1. Quel processus est visé par cette expérience ?</label>
+              <select id="exp-process" class="botanic-select ${locked ? (ans.process === `pollinisation` ? `is-correct` : `is-wrong`) : ``}" ${locked ? `disabled` : ``} onchange="setExpField('process', this.value)">
+                <option value="">Choisir un processus…</option>
+                <option value="dissemination" ${ans.process === `dissemination` ? `selected` : ``}>La dissémination</option>
+                <option value="pollinisation" ${ans.process === `pollinisation` ? `selected` : ``}>La pollinisation</option>
+                <option value="germination" ${ans.process === `germination` ? `selected` : ``}>La germination</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="exp-conc">2. Quelle conclusion scientifique peux-tu en tirer ?</label>
+              <select id="exp-conc" class="botanic-select ${locked ? (ans.conclusion === `condition` ? `is-correct` : `is-wrong`) : ``}" ${locked ? `disabled` : ``} onchange="setExpField('conclusion', this.value)">
+                <option value="">Choisir la conclusion…</option>
+                <option value="sachet" ${ans.conclusion === `sachet` ? `selected` : ``}>Le sachet transparent empêche la photosynthèse des feuilles.</option>
+                <option value="condition" ${ans.conclusion === `condition` ? `selected` : ``}>La fleur devient un fruit uniquement si elle a été pollinisée.</option>
+                <option value="petales" ${ans.conclusion === `petales` ? `selected` : ``}>Les pétales doivent rester attachés pour que l'ovaire grossisse.</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.type === `classify`) {
+        const unplaced = SPECIES_LIST.filter((sp) => !ans[sp.id]);
+        const categories = [
+          { id: `arbres`, title: `Les arbres` },
+          { id: `arbustes`, title: `Les arbustes` },
+          { id: `plantes`, title: `Les plantes` }
+        ];
+
+        const bankHtml = unplaced.length > 0
+          ? unplaced.map((sp) => {
+              const isAct = appState.selectedSpeciesId === sp.id ? `is-active` : ``;
+              return `<button type="button" class="species-chip ${isAct}" ${locked ? `disabled` : ``} onclick="selectSpecies('${sp.id}')">${sp.name}</button>`;
+            }).join(``)
+          : `<span class="mono-label">Toutes les espèces sont classées. Clique sur une espèce placée pour la retirer.</span>`;
+
+        const bucketsHtml = categories.map((cat) => {
+          const items = SPECIES_LIST.filter((sp) => ans[sp.id] === cat.id);
+          const chipsHtml = items.map((sp) => {
+            let cls = `species-chip`;
+            if (locked) {
+              cls += sp.cat === cat.id ? ` is-correct` : ` is-wrong`;
+            }
+            return `<button type="button" class="${cls}" ${locked ? `disabled` : ``} onclick="unassignSpecies('${sp.id}')">${sp.name}${locked ? `` : ` ×`}</button>`;
+          }).join(``);
+
+          const selectedObj = SPECIES_LIST.find((s) => s.id === appState.selectedSpeciesId);
+          const assignLabel = selectedObj ? `Placer « ${selectedObj.name} » ici` : `Choisis d'abord une espèce ci-dessus`;
+
+          return `
+            <div class="bucket-box">
+              <div class="bucket-header">
+                <strong>${cat.title}</strong>
+                <span class="mono-label">${items.length}</span>
+              </div>
+              <button type="button" class="bucket-assign-btn" ${locked || !selectedObj ? `disabled` : ``} onclick="assignSpeciesTo('${cat.id}')">
+                ${assignLabel}
+              </button>
+              <div class="bucket-items">${chipsHtml}</div>
+            </div>
+          `;
+        }).join(``);
+
+        return `
+          <div class="pin-slots">
+            <div class="species-bank" aria-label="Espèces à classer">${bankHtml}</div>
+            <div class="buckets-grid">${bucketsHtml}</div>
+          </div>
+        `;
+      }
+
+      return ``;
+    }
+
+    function renderQuestions() {
+      const stream = document.getElementById(`quiz-stream`);
+      if (!stream) return;
+
+      const filtered = QUESTIONS.filter((q) => {
+        if (appState.activeTheme === `all`) return true;
+        if (appState.activeTheme === `errors`) {
+          const r = evaluateQuestion(q);
+          return r.validated && r.status !== `correct`;
+        }
+        return q.theme === appState.activeTheme;
+      });
+
+      if (filtered.length === 0) {
+        stream.innerHTML = `
+          <div class="card">
+            <h2 class="question-title">Aucune erreur à corriger dans cette vue</h2>
+            <p class="question-prompt">Tous tes défis validés sont corrects ! Reviens à « Tout le parcours » pour continuer ou revoir l'ensemble des questions.</p>
+            <button type="button" class="btn btn-primary" onclick="setThemeFilter('all')">Afficher tous les défis</button>
+          </div>
+        `;
+        return;
+      }
+
+      stream.innerHTML = filtered.map((q) => {
+        const res = evaluateQuestion(q);
+        const themeObj = THEMES.find((t) => t.id === q.theme);
+        let statusBadge = `<span class="badge">${themeObj ? themeObj.short : q.theme}</span>`;
+        if (res.validated) {
+          if (res.status === `correct`) {
+            statusBadge += ` <span class="badge is-status-correct">Validé · ${res.earned}/${res.max} pt${res.max > 1 ? `s` : ``}</span>`;
+          } else if (res.status === `partial`) {
+            statusBadge += ` <span class="badge is-status-partial">Partiel · ${res.earned}/${res.max} pts</span>`;
+          } else {
+            statusBadge += ` <span class="badge is-status-wrong">À revoir · 0/${res.max} pt</span>`;
+          }
+        }
+
+        const hintVisible = !appState.examMode && appState.hintsOpen[q.id] && !res.validated;
+        const hintBtn = !appState.examMode && !res.validated
+          ? `<button type="button" class="btn btn-secondary" onclick="toggleHint('${q.id}')">${appState.hintsOpen[q.id] ? `Masquer l'indice` : `Indice`}</button>`
+          : ``;
+
+        const actionBtn = res.validated
+          ? `<button type="button" class="btn btn-secondary" onclick="retryQuestion('${q.id}')">Refaire ce défi</button>`
+          : `<button type="button" class="btn btn-primary" onclick="validateQuestion('${q.id}')">Valider ma réponse</button>`;
+
+        let feedbackHtml = ``;
+        if (res.validated) {
+          const fbCls = res.status === `correct` ? `is-correct` : `is-wrong`;
+          const prefix = res.status === `correct` ? `Bravo !` : (res.status === `partial` ? `Presque !` : `Pas tout à fait.`);
+          const expText = q.id === `q1`
+            ? `Repères exacts : A = Étamines, B = Pollen, C = Pistil, D = Ovaire, E = Ovules.`
+            : q.explanation;
+          feedbackHtml = `<div class="feedback-box ${fbCls}"><strong>${prefix}</strong> ${expText}</div>`;
+        } else if (hintVisible) {
+          const hintText = q.id === `q1`
+            ? `Les étamines (A) portent le pollen (B) à l'extérieur, tandis que le pistil (C) au centre contient l'ovaire (D) et les ovules (E).`
+            : q.hint;
+          feedbackHtml = `<div class="feedback-box is-hint"><strong>Indice :</strong> ${hintText}</div>`;
+        }
+
+        return `
+          <article class="question-card" id="card-${q.id}">
+            <div class="question-header">
+              <div class="question-meta">${statusBadge}</div>
+              <span class="question-points">${q.points} point${q.points > 1 ? `s` : ``}</span>
+            </div>
+            <h2 class="question-title">${q.title}</h2>
+            <p class="question-prompt">${q.prompt}</p>
+            ${renderQuestionBody(q, res)}
+            ${feedbackHtml}
+            <div class="question-footer">
+              <div>${hintBtn}</div>
+              <div>${actionBtn}</div>
+            </div>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    function renderAll() {
+      renderOverviewAndTabs();
+      renderQuestions();
+    }
+
+    /* Interactive handlers (all hoisted function declarations) */
+    function setThemeFilter(themeId) {
+      appState.activeTheme = themeId;
+      renderAll();
+      persistState();
+    }
+
+    function filterOnlyWrong() {
+      appState.activeTheme = `errors`;
+      renderAll();
+      const stream = document.getElementById(`quiz-stream`);
+      if (stream) stream.scrollIntoView({ behavior: `smooth` });
+    }
+
+    function toggleMode() {
+      appState.examMode = !appState.examMode;
+      renderAll();
+      persistState();
+    }
+
+    function toggleHint(qId) {
+      appState.hintsOpen[qId] = !appState.hintsOpen[qId];
+      renderQuestions();
+      persistState();
+    }
+
+    function setFlowerPin(pinKey, value) {
+      appState.answers.q1[pinKey] = value;
+      persistState();
+    }
+
+    function setBlankValue(qId, key, value) {
+      appState.answers[qId][key] = value;
+      persistState();
+    }
+
+    function setSingleAnswer(qId, optId) {
+      appState.answers[qId] = optId;
+      renderQuestions();
+      persistState();
+    }
+
+    function toggleMultiAnswer(qId, optId) {
+      const list = Array.isArray(appState.answers[qId]) ? appState.answers[qId].slice() : [];
+      const idx = list.indexOf(optId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(optId);
+      appState.answers[qId] = list;
+      renderQuestions();
+      persistState();
+    }
+
+    function moveCycleStep(idx, delta) {
+      const arr = appState.answers.q10.slice();
+      const target = idx + delta;
+      if (target < 0 || target >= arr.length) return;
+      const tmp = arr[idx];
+      arr[idx] = arr[target];
+      arr[target] = tmp;
+      appState.answers.q10 = arr;
+      renderQuestions();
+      persistState();
+    }
+
+    function setDeathField(field, value) {
+      appState.answers.q12[field] = value;
+      persistState();
+    }
+
+    function toggleDeathCause(causeId) {
+      const list = Array.isArray(appState.answers.q12.causes) ? appState.answers.q12.causes.slice() : [];
+      const idx = list.indexOf(causeId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(causeId);
+      appState.answers.q12.causes = list;
+      renderQuestions();
+      persistState();
+    }
+
+    function setExpField(field, value) {
+      appState.answers.q13[field] = value;
+      persistState();
+    }
+
+    function selectSpecies(spId) {
+      appState.selectedSpeciesId = appState.selectedSpeciesId === spId ? null : spId;
+      renderQuestions();
+    }
+
+    function assignSpeciesTo(catId) {
+      if (!appState.selectedSpeciesId) return;
+      appState.answers.q14[appState.selectedSpeciesId] = catId;
+      appState.selectedSpeciesId = null;
+      renderQuestions();
+      persistState();
+    }
+
+    function unassignSpecies(spId) {
+      delete appState.answers.q14[spId];
+      appState.selectedSpeciesId = spId;
+      renderQuestions();
+      persistState();
+    }
+
+    function validateQuestion(qId) {
+      appState.validated[qId] = true;
+      renderAll();
+      persistState();
+    }
+
+    function retryQuestion(qId) {
+      delete appState.validated[qId];
+      renderAll();
+      persistState();
+    }
+
+    function jumpToNextUnanswered() {
+      const nextQ = QUESTIONS.find((q) => !appState.validated[q.id]);
+      if (!nextQ) {
+        scrollToBilan();
+        return;
+      }
+      if (appState.activeTheme !== `all` && appState.activeTheme !== nextQ.theme) {
+        appState.activeTheme = `all`;
+        renderAll();
+      }
+      const el = document.getElementById(`card-${nextQ.id}`);
+      if (el) el.scrollIntoView({ behavior: `smooth`, block: `center` });
+    }
+
+    function scrollToBilan() {
+      const el = document.getElementById(`bilan-section`);
+      if (el) el.scrollIntoView({ behavior: `smooth` });
+    }
+
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Cliquer encore pour confirmer`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Tout réinitialiser`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Tout réinitialiser`;
+      appState = {
+        activeTheme: `all`,
+        examMode: appState.examMode,
+        answers: createInitialAnswers(),
+        validated: {},
+        hintsOpen: {},
+        selectedSpeciesId: null
+      };
+      renderAll();
+      persistState();
+    }
+
+    function exportSummary() {
+      const stats = computeStats();
+      const lines = [
+        `BILAN DU QUIZ : LA REPRODUCTION DES PLANTES VERTES`,
+        `Note globale : ${stats.totalEarned} / ${stats.totalMax}`,
+        `Défis validés : ${stats.validatedCount} / ${QUESTIONS.length}`,
+        ``,
+        `Détail par thème :`
+      ];
+      THEMES.filter((t) => t.id !== `all`).forEach((t) => {
+        const st = stats.byTheme[t.id];
+        lines.push(`- ${t.title} : ${st.earned} / ${st.max} pts (${st.done}/${st.count} défis validés)`);
+      });
+      const content = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `bilan-reproduction-plantes.txt`
+        });
+      }
+    }
+
+    async function initApp() {
+      ensureStateIntegrity();
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.activeTheme) appState.activeTheme = saved.activeTheme;
+            if (typeof saved.examMode === `boolean`) appState.examMode = saved.examMode;
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.validated) appState.validated = saved.validated;
+            if (saved.hintsOpen) appState.hintsOpen = saved.hintsOpen;
+            ensureStateIntegrity();
+          }
+        }
+      } catch (err) {
+        ensureStateIntegrity();
+      }
+      renderAll();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
